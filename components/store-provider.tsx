@@ -1,0 +1,7 @@
+'use client';
+import { createContext,useContext,useEffect,useMemo,useState } from 'react';
+export type CartItem={id:string;name:string;price:number;quantity:number;image?:string|null};
+type Store={cart:CartItem[];add:(p:Omit<CartItem,'quantity'>)=>void;change:(id:string,n:number)=>void;remove:(id:string)=>void;clear:()=>void;count:number;subtotal:number};
+const C=createContext<Store|null>(null);
+export function StoreProvider({children}:{children:React.ReactNode}) { const [cart,setCart]=useState<CartItem[]>([]); const [ready,setReady]=useState(false); useEffect(()=>{try{setCart(JSON.parse(localStorage.getItem('rashfa-cart')||'[]'));}catch{}setReady(true)},[]);useEffect(()=>{if(ready)localStorage.setItem('rashfa-cart',JSON.stringify(cart))},[cart,ready]); const value=useMemo(()=>({cart,add:(p:Omit<CartItem,'quantity'>)=>setCart(a=>{const x=a.find(i=>i.id===p.id);return x?a.map(i=>i.id===p.id?{...i,quantity:i.quantity+1}:i):[...a,{...p,quantity:1}]}),change:(id:string,n:number)=>setCart(a=>n<=0?a.filter(i=>i.id!==id):a.map(i=>i.id===id?{...i,quantity:n}:i)),remove:(id:string)=>setCart(a=>a.filter(i=>i.id!==id)),clear:()=>setCart([]),count:cart.reduce((s,i)=>s+i.quantity,0),subtotal:cart.reduce((s,i)=>s+i.price*i.quantity,0)}),[cart]);return <C.Provider value={value}>{children}</C.Provider> }
+export function useStore(){const v=useContext(C);if(!v)throw new Error('StoreProvider missing');return v}
